@@ -1,0 +1,16 @@
+---
+name: Test
+on: push # yamllint disable-line rule:truthy
+
+jobs:
+  main:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip3 install pytest
+      - name: Run pytest
+        run: |
+          python3 --version
+          python3 -m pytest --version
+          python3 -m pytest -v tests

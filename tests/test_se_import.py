@@ -109,7 +109,6 @@ def run(si, monkeypatch, *args):
     return si.main()
 
 
-
 def test_read_book_fields(si, tmp_path):
     """Identifier, title, modified date and revision hash are extracted."""
     book = si.read_book(make_epub(tmp_path / "x.epub"))
@@ -140,7 +139,6 @@ def test_read_book_missing_container(si, tmp_path):
         z.writestr("hello.txt", "hi")
     with pytest.raises(si.ImportProblem):
         si.read_book(path)
-
 
 
 def book_of(si, ident=IDENT, modified=MOD_OLD, revision=REV_OLD):
@@ -236,7 +234,6 @@ def test_build_sums_filename_must_match_exactly(si, tmp_path):
     text, action = si.build_sums(sums, "Book.epub", DIGEST)
     assert action == "added"
     assert text.startswith("a" * 32 + " *My Book.epub\n")
-
 
 
 def test_dry_run_changes_nothing(si, tree, monkeypatch, capsys):
@@ -393,7 +390,6 @@ def test_missing_directory(si, tree, monkeypatch, capsys):
     rc = run(si, monkeypatch, tree["root"] / "nope", tree["library"])
     assert rc == 2
     assert "not a directory" in capsys.readouterr().err
-
 
 
 def unsupported(*_args, **_kwargs):
