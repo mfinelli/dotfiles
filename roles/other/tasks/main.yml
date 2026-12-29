@@ -71,6 +71,14 @@
     src: "{{ playbook_dir }}/roles/other/files/ppqsubmit.py"
     state: link
 
+# this is ok, because boostrap.bash calls dotfiles.yml as the playbook
+- name: Copying se-import script
+  when: mtype != 'server'
+  ansible.builtin.file:
+    dest: "{{ ansible_facts['user_dir'] }}/bin/se-import"
+    src: "{{ playbook_dir }}/roles/other/files/se-import.py"
+    state: link
+
 - name: Creating tailscale tray startup
   when: mtype == 'personal' and ansible_facts['system'] == "Linux"
   ansible.builtin.command:
