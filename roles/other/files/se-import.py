@@ -152,7 +152,9 @@ def write_atomic(dest, writer, mode=None):
     step = "create temp file"
     tmp = None
     try:
-        fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=".se-import-", suffix=".tmp")
+        fd, tmp = tempfile.mkstemp(dir=dest.parent,
+                                   prefix=".se-import-",
+                                   suffix=".tmp")
         step = "write temp file"
         with os.fdopen(fd, "wb") as f:
             writer(f)
@@ -187,11 +189,13 @@ def install(src, dest):
 
     try:
         epub_mode = stat.S_IMODE(dest.stat().st_mode)
-        sums_mode = stat.S_IMODE(sums_path.stat().st_mode) if sums_path.exists() else None
+        sums_mode = stat.S_IMODE(
+            sums_path.stat().st_mode) if sums_path.exists() else None
     except OSError as e:
         raise ImportProblem(f"cannot stat library files: {e}") from e
     write_atomic(dest, copy_epub, epub_mode)
-    write_atomic(sums_path, lambda f: f.write(sums_text.encode("utf-8")), sums_mode)
+    write_atomic(sums_path, lambda f: f.write(sums_text.encode("utf-8")),
+                 sums_mode)
     return action
 
 
@@ -254,8 +258,10 @@ def handle_download(path, index, args):
               f"library copy ({current.modified})")
     elif status == "ambiguous":
         paths = ", ".join(str(b.path) for b in index[book.ident])
-        print(f"AMBIG  {book.title}: several library files share its "
-              f"identifier: {paths}", file=sys.stderr)
+        print(
+            f"AMBIG  {book.title}: several library files share its "
+            f"identifier: {paths}",
+            file=sys.stderr)
         return status, True
     else:
         print(f"NOMATCH {book.title}: not in library  ({path.name})")
@@ -264,13 +270,21 @@ def handle_download(path, index, args):
 
 def parse_args():
     """Parse command line arguments."""
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n", maxsplit=1)[0])
-    ap.add_argument("incoming", type=Path, help="directory containing the downloaded epubs")
-    ap.add_argument("library", type=Path, help="library root, scanned recursively")
-    ap.add_argument("--apply", action="store_true",
+    ap = argparse.ArgumentParser(
+        description=__doc__.split("\n\n", maxsplit=1)[0])
+    ap.add_argument("incoming",
+                    type=Path,
+                    help="directory containing the downloaded epubs")
+    ap.add_argument("library",
+                    type=Path,
+                    help="library root, scanned recursively")
+    ap.add_argument("--apply",
+                    action="store_true",
                     help="actually replace files (default is a dry run)")
-    ap.add_argument("--remove-imported", action="store_true",
-                    help="with --apply, delete each download after it was imported")
+    ap.add_argument(
+        "--remove-imported",
+        action="store_true",
+        help="with --apply, delete each download after it was imported")
     return ap.parse_args()
 
 
@@ -283,7 +297,8 @@ def main():
             print(f"error: {directory} is not a directory", file=sys.stderr)
             return 2
     if overlaps(args.incoming.resolve(), args.library.resolve()):
-        print("error: incoming and library directories must not overlap", file=sys.stderr)
+        print("error: incoming and library directories must not overlap",
+              file=sys.stderr)
         return 2
 
     index = index_library(args.library)
@@ -301,7 +316,8 @@ def main():
         counts[status] = counts.get(status, 0) + 1
         errors += is_error
 
-    summary = ", ".join(f"{n} {k}" for k, n in sorted(counts.items())) or "nothing found"
+    summary = ", ".join(f"{n} {k}"
+                        for k, n in sorted(counts.items())) or "nothing found"
     mode = "applied" if args.apply else "dry run"
     print(f"{mode}: {summary}; {errors} errors", file=sys.stderr)
     return 2 if errors else 0
