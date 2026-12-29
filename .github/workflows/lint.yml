@@ -8,14 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: ~/.ansible
-          key: ansible-${{ hashFiles('requirements.yml') }}
       - uses: mfinelli/setup-shfmt@v4
       - run: pip3 install ansible ansible-lint yapf
       - run: npm install -g prettier
-      # - run: ansible-galaxy install -r requirements.yml
       - name: Run shellcheck
         run: |
           shellcheck --version

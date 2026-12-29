@@ -1,3 +1,5 @@
+/.pytest_cache/
 /roles/irssi/files/*.crt
 /roles/irssi/files/*.key
 /roles/macos/templates/com.googlecode.iterm2.plist
+__pycache__/
