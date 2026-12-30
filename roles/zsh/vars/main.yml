@@ -20,6 +20,10 @@ zsh_gist_function_aliases:
     repo: https://gist.github.com/17d3af7e013ad54f5c3516308656f304.git
 
 zsh_vmsecrets:
+  - atuin-host
+  - atuin-key
+  - atuin-password
+  - atuin-username
   - git-email
   - git-name
   - github-token
