@@ -242,7 +242,7 @@ vm-ssh() {
 
 _vm_provision_usage() {
   cat <<'EOF'
-Usage: vm-provision NAME
+Usage: vm-provision [-n] NAME
 
 Push the operator's secrets into a running VM's /dev/shm/secrets, where the
 agentvm setup script consumes and then removes them. Run this after the VM has
@@ -252,12 +252,31 @@ Secrets come from $VM_SECRET_SRC, one GPG-encrypted file per secret:
 git-name.asc, git-email.asc, ... The filename without its .asc/.gpg suffix is
 the secret name.
 
+Options:
+  -n     leave the atuin secrets out, for a VM whose atuin sync is off
+         (run the guest script with AGENTVM_ATUIN_SYNC=0)
+  -h     show this help
+
+Environment:
   VM_SECRET_SRC   default: ~/.local/share/vm-secrets
   VM_SECRET_GPG   default: gpg (override to pin a homedir or binary)
+  VM_SECRET_SKIP  comma or space separated names to leave out; each is a
+                  secret name or a group (atuin)
 
 Each secret is decrypted on the fly, piped over ssh, and never written to the
 guest's disk: /dev/shm is RAM, and the guest script deletes them after use.
 EOF
+}
+
+# The secrets belonging to one optional guest feature, named after the switch
+# that turns the feature on there. agentvm ignores all of them when that switch
+# is off, so pushing them would only make provisioning depend on a secret
+# nobody is going to read.
+_vm_secret_group() {
+  case "$1" in
+    atuin) print -r -- "atuin-host atuin-username atuin-key atuin-password" ;;
+    *) return 1 ;;
+  esac
 }
 
 # secret name for a file in the secrets directory: basename minus .asc/.gpg
@@ -270,8 +289,10 @@ _vm_secret_name() {
 
 vm-provision() {
   local OPTIND=1 opt
-  while getopts "h" opt; do
+  local skip="${VM_SECRET_SKIP:-}"
+  while getopts "nh" opt; do
     case "$opt" in
+      n) skip="$skip atuin" ;;
       h) _vm_provision_usage; return 0 ;;
       *) _vm_provision_usage >&2; return 2 ;;
     esac
@@ -287,6 +308,25 @@ vm-provision() {
     return 1
   fi
 
+  # Expand the skip list into secret names: a group stands for every member, a
+  # name for itself. A name that matches no file is reported, because the
+  # alternative is pushing a secret the operator believed was left out. A group
+  # is not checked member by member: the whole point of `-n` is a host where the
+  # atuin secrets were never created.
+  skip=${skip//,/ }
+  local -a skipped
+  local k group
+  for k in ${=skip}; do
+    if group=$(_vm_secret_group "$k"); then
+      skipped+=(${=group})
+    elif [[ -f $VM_SECRET_SRC/$k.asc || -f $VM_SECRET_SRC/$k.gpg ]]; then
+      skipped+=("$k")
+    else
+      echo "vm-provision: not skipping $k: no such secret or group" >&2
+      return 2
+    fi
+  done
+
   target=$(_vm_target "$name") || return 1
 
   # 0700 on the directory: /dev/shm is 1777, so a world-readable directory
@@ -299,6 +339,14 @@ vm-provision() {
   for f in "$VM_SECRET_SRC"/*.asc(N) "$VM_SECRET_SRC"/*.gpg(N); do
     [[ -f $f ]] || continue
     s=$(_vm_secret_name "$f")
+
+    # A skipped secret is not even decrypted: asking gpg for it is the step
+    # that fails when the key is on a smartcard, and the point is a host that
+    # does not need the secret at all.
+    if (( ${skipped[(Ie)$s]} )); then
+      echo "  $s (skipped)"
+      continue
+    fi
 
     # decrypt locally and stream: no plaintext lands on the operator's disk,
     # and ssh's remote umask 077 keeps the file 0600 as it is created.
@@ -326,7 +374,7 @@ vm-provision() {
   done
 
   if (( pushed == 0 )); then
-    echo "vm-provision: no .asc/.gpg secrets found in $VM_SECRET_SRC" >&2
+    echo "vm-provision: nothing to provision from $VM_SECRET_SRC" >&2
     return 1
   fi
 
