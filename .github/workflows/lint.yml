@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: mfinelli/setup-shfmt@v4
+      - uses: mfinelli/setup-shfmt@v5
       - run: pip3 install ansible ansible-lint yapf
       - run: npm install -g prettier
       - name: Run shellcheck
